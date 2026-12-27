@@ -18,13 +18,13 @@ export const TIER_LIMITS = {
 
 export const config = {
   botToken: process.env.BOT_TOKEN,
-  openRouterApiKey: process.env.OPENROUTER_API_KEY,
-  openRouterModel: process.env.OPENROUTER_MODEL || 'anthropic/claude-3.5-sonnet',
+  aiApiKey: process.env.AI_API_KEY,
+  aiModel: process.env.AI_MODEL || 'anthropic/claude-3.5-sonnet',
 };
 
 // Валидация конфигурации
 export function validateConfig() {
-  const required = ['botToken', 'openRouterApiKey'];
+  const required = ['botToken', 'aiApiKey'];
   const missing = required.filter(key => !config[key]);
 
   if (missing.length > 0) {

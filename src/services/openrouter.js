@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { config } from '../config.js';
 
-const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const AI_API_URL = 'https://api.aitunnel.ru/v1/chat/completions';
 
 // Системные промпты для разных типов контента
 const SYSTEM_PROMPTS = {
@@ -67,9 +67,9 @@ export async function generateContent(contentType, userPrompt, userContext = {})
 
   try {
     const response = await axios.post(
-      OPENROUTER_API_URL,
+      AI_API_URL,
       {
-        model: config.openRouterModel,
+        model: config.aiModel,
         messages: [
           {
             role: 'system',
@@ -85,17 +85,15 @@ export async function generateContent(contentType, userPrompt, userContext = {})
       },
       {
         headers: {
-          'Authorization': `Bearer ${config.openRouterApiKey}`,
+          'Authorization': `Bearer ${config.aiApiKey}`,
           'Content-Type': 'application/json',
-          'HTTP-Referer': 'https://github.com/pomoshnik-vospitatelya',
-          'X-Title': 'Pomoshnik Vospitatelya Bot',
         },
       }
     );
 
     return stripMarkdown(response.data.choices[0].message.content);
   } catch (error) {
-    console.error('Ошибка OpenRouter API:', error.response?.data || error.message);
+    console.error('Ошибка AI API:', error.response?.data || error.message);
     throw new Error('Не удалось сгенерировать контент. Попробуйте позже.');
   }
 }
