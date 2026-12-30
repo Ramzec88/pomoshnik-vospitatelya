@@ -14,6 +14,13 @@ import {
   handleCancel,
 } from './handlers/generate.js';
 import { handleAnalytics, handleAdminCallback, handleUserStats, handleBroadcast } from './handlers/admin.js';
+import {
+  handleFortuneStart,
+  handleFortuneChoice,
+  handleFortuneAgain,
+  handleAddPrize,
+  handleListPrizes,
+} from './handlers/fortune.js';
 import { CONTENT_TYPES } from './services/openrouter.js';
 
 // Валидация конфигурации
@@ -40,6 +47,12 @@ bot.use(async (ctx, next) => {
   console.log(`[${new Date().toISOString()}] ${ctx.from?.id} - ${ctx.message?.text || ctx.callbackQuery?.data} (${ms}ms)`);
 });
 
+// Deep link: /start fortune — предсказания (без проверки подписки)
+bot.command('start', async (ctx, next) => {
+  if (ctx.match === 'fortune') return handleFortuneStart(ctx);
+  return next();
+});
+
 // Команды
 bot.command('start', checkSubscription, handleStart);
 bot.command('limits', checkSubscription, handleLimits);
@@ -48,6 +61,8 @@ bot.command('cancel', checkSubscription, handleCancel);
 bot.command('analytics', handleAnalytics);
 bot.command('user', handleUserStats);
 bot.command('broadcast', handleBroadcast);
+bot.command('addprize', handleAddPrize);
+bot.command('listprizes', handleListPrizes);
 
 // Обработка кнопок меню
 bot.hears('📊 Мои лимиты', checkSubscription, handleLimits);
@@ -72,6 +87,10 @@ bot.callbackQuery(/^answer:/, checkSubscription, handleAnswer);
 bot.callbackQuery(/^skip:/, checkSubscription, handleSkip);
 // Callback-запросы администратора
 bot.callbackQuery(/^admin:/, handleAdminCallback);
+
+// Предсказания
+bot.callbackQuery(/^fortune:\d$/, handleFortuneChoice);
+bot.callbackQuery('fortune_again', handleFortuneAgain);
 
 // Обработка текстовых сообщений (описание запроса)
 bot.on('message:text', checkSubscription, handleDescription);

@@ -50,6 +50,27 @@ export async function initDatabase() {
         ON generations(user_id, created_at);
       CREATE INDEX IF NOT EXISTS idx_user_states_user
         ON user_states(user_id);
+
+      CREATE TABLE IF NOT EXISTS fortune_events (
+        id        BIGSERIAL PRIMARY KEY,
+        user_id   BIGINT NOT NULL,
+        kind      TEXT NOT NULL CHECK (kind IN ('open', 'draw')),
+        level     TEXT CHECK (level IN ('bronze', 'silver', 'gold')),
+        text      TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_fortune_events_user
+        ON fortune_events(user_id);
+
+      CREATE TABLE IF NOT EXISTS fortune_prizes (
+        id          BIGSERIAL PRIMARY KEY,
+        prize_type  TEXT NOT NULL CHECK (prize_type IN ('bronze', 'gold')),
+        code        TEXT NOT NULL,
+        expires_at  DATE,
+        used_by     BIGINT,
+        used_at     TIMESTAMPTZ,
+        created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
     `);
 
     console.log('✅ База данных PostgreSQL инициализирована');
@@ -407,7 +428,96 @@ export async function clearUserState(userId) {
   }
 }
 
-// Закрытие пула соединений (для graceful shutdown)
+// ── Fortune (предсказания) ────────────────────────────────────────
+
+export async function addFortuneEvent(userId, kind, level = null, text = null) {
+  const client = await pool.connect();
+  try {
+    const result = await client.query(
+      `INSERT INTO fortune_events (user_id, kind, level, text)
+       VALUES ($1, $2, $3, $4) RETURNING id`,
+      [userId, kind, level, text]
+    );
+    return result.rows[0].id;
+  } finally {
+    client.release();
+  }
+}
+
+// Возвращает тексты уже показанных предсказаний (для алгоритма без повторов)
+export async function getUserFortuneHistory(userId) {
+  const client = await pool.connect();
+  try {
+    const result = await client.query(
+      `SELECT text FROM fortune_events
+       WHERE user_id = $1 AND kind = 'draw' AND text IS NOT NULL
+       ORDER BY created_at ASC`,
+      [userId]
+    );
+    return result.rows.map(r => r.text);
+  } finally {
+    client.release();
+  }
+}
+
+// Берёт первый свободный код нужного типа
+export async function getAvailablePrize(type) {
+  const client = await pool.connect();
+  try {
+    const result = await client.query(
+      `SELECT * FROM fortune_prizes
+       WHERE prize_type = $1 AND used_by IS NULL
+         AND (expires_at IS NULL OR expires_at >= CURRENT_DATE)
+       ORDER BY id ASC LIMIT 1`,
+      [type]
+    );
+    return result.rows[0] || null;
+  } finally {
+    client.release();
+  }
+}
+
+export async function markPrizeUsed(prizeId, userId) {
+  const client = await pool.connect();
+  try {
+    await client.query(
+      `UPDATE fortune_prizes
+       SET used_by = $1, used_at = NOW()
+       WHERE id = $2`,
+      [userId, prizeId]
+    );
+  } finally {
+    client.release();
+  }
+}
+
+export async function addFortunePrize(type, code, expiresAt = null) {
+  const client = await pool.connect();
+  try {
+    await client.query(
+      `INSERT INTO fortune_prizes (prize_type, code, expires_at)
+       VALUES ($1, $2, $3)`,
+      [type, code, expiresAt]
+    );
+  } finally {
+    client.release();
+  }
+}
+
+export async function listFortunePrizes() {
+  const client = await pool.connect();
+  try {
+    const result = await client.query(
+      `SELECT * FROM fortune_prizes ORDER BY prize_type, used_by NULLS FIRST, id`
+    );
+    return result.rows;
+  } finally {
+    client.release();
+  }
+}
+
+// ── Закрытие пула соединений (для graceful shutdown) ─────────────
+
 export async function closeDatabase() {
   await pool.end();
   console.log('✅ Соединение с PostgreSQL закрыто');
