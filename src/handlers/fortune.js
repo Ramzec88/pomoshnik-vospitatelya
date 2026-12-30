@@ -129,26 +129,31 @@ export async function handleFortuneChoice(ctx) {
   let prizeText = '';
 
   if (level === 'gold') {
-    const prize = await getAvailablePrize('gold');
-    if (prize) {
-      await markPrizeUsed(prize.id, userId);
-      prizeText =
-        `\n\n🔑 Твой персональный код:\n` +
-        `<code>${prize.code}</code>\n\n` +
-        `Отправь этот код боту «Кладовой педагога» в Max — и получишь 30 дней доступа.\n` +
-        `⏰ Код действует до 30.12.2027. Только для тебя, 1 использование.`;
+    // 40% шанс получить код — выдача случайная, не каждому
+    if (Math.random() < 0.4) {
+      const prize = await getAvailablePrize('gold');
+      if (prize) {
+        await markPrizeUsed(prize.id, userId);
+        prizeText =
+          `\n\n🔑 Твой персональный код:\n` +
+          `<code>${prize.code}</code>\n\n` +
+          `Отправь этот код боту «Кладовой педагога» в Max — и получишь 30 дней доступа.\n` +
+          `⏰ Код действует до 30.12.2027. Только для тебя, 1 использование.`;
+      }
     }
-    // Нет кода — показываем gold текст без кода (не понижаем уровень)
     messageText = GOLD_FORTUNE + prizeText;
   }
 
   if (level === 'silver') {
-    const prize = await getAvailablePrize('silver');
-    if (prize) {
-      await markPrizeUsed(prize.id, userId);
-      prizeText =
-        `\n\n🎁 Твой промокод на скидку 50% на сайте:\n` +
-        `<code>${prize.code}</code>`;
+    // 25% шанс получить промокод — выдача случайная
+    if (Math.random() < 0.25) {
+      const prize = await getAvailablePrize('silver');
+      if (prize) {
+        await markPrizeUsed(prize.id, userId);
+        prizeText =
+          `\n\n🎁 Твой промокод на скидку 50% на сайте:\n` +
+          `<code>${prize.code}</code>`;
+      }
     }
     messageText = pickFortune(SILVER_FORTUNES, history) + prizeText;
   }
