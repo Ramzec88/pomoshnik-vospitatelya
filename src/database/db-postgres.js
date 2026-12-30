@@ -464,32 +464,27 @@ export async function getUserFortuneHistory(userId) {
   }
 }
 
-// Берёт первый свободный код нужного типа
-export async function getAvailablePrize(type) {
+// Атомарно резервирует код за пользователем — одним запросом, без race condition.
+// Возвращает строку приза или null если свободных кодов нет.
+export async function claimPrize(type, userId) {
   const client = await pool.connect();
   try {
     const result = await client.query(
-      `SELECT * FROM fortune_prizes
-       WHERE prize_type = $1 AND used_by IS NULL
-         AND (expires_at IS NULL OR expires_at >= CURRENT_DATE)
-       ORDER BY id ASC LIMIT 1`,
-      [type]
+      `UPDATE fortune_prizes
+       SET used_by = $2, used_at = NOW()
+       WHERE id = (
+         SELECT id FROM fortune_prizes
+         WHERE prize_type = $1
+           AND used_by IS NULL
+           AND (expires_at IS NULL OR expires_at >= CURRENT_DATE)
+         ORDER BY id ASC
+         LIMIT 1
+         FOR UPDATE SKIP LOCKED
+       )
+       RETURNING *`,
+      [type, userId]
     );
     return result.rows[0] || null;
-  } finally {
-    client.release();
-  }
-}
-
-export async function markPrizeUsed(prizeId, userId) {
-  const client = await pool.connect();
-  try {
-    await client.query(
-      `UPDATE fortune_prizes
-       SET used_by = $1, used_at = NOW()
-       WHERE id = $2`,
-      [userId, prizeId]
-    );
   } finally {
     client.release();
   }

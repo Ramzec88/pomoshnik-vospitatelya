@@ -3,8 +3,7 @@ import { ADMIN_IDS } from '../config.js';
 import {
   addFortuneEvent,
   getUserFortuneHistory,
-  getAvailablePrize,
-  markPrizeUsed,
+  claimPrize,
   addFortunePrize,
   listFortunePrizes,
 } from '../database/db-postgres.js';
@@ -131,9 +130,8 @@ export async function handleFortuneChoice(ctx) {
   if (level === 'gold') {
     // 40% шанс получить код — выдача случайная, не каждому
     if (Math.random() < 0.4) {
-      const prize = await getAvailablePrize('gold');
+      const prize = await claimPrize('gold', userId);
       if (prize) {
-        await markPrizeUsed(prize.id, userId);
         prizeText =
           `\n\n🔑 Твой персональный код:\n` +
           `<code>${prize.code}</code>\n\n` +
@@ -147,9 +145,8 @@ export async function handleFortuneChoice(ctx) {
   if (level === 'silver') {
     // 25% шанс получить промокод — выдача случайная
     if (Math.random() < 0.25) {
-      const prize = await getAvailablePrize('silver');
+      const prize = await claimPrize('silver', userId);
       if (prize) {
-        await markPrizeUsed(prize.id, userId);
         prizeText =
           `\n\n🎁 Твой промокод на скидку 50% на сайте:\n` +
           `<code>${prize.code}</code>`;
