@@ -64,13 +64,17 @@ export async function initDatabase() {
 
       CREATE TABLE IF NOT EXISTS fortune_prizes (
         id          BIGSERIAL PRIMARY KEY,
-        prize_type  TEXT NOT NULL CHECK (prize_type IN ('bronze', 'gold')),
+        prize_type  TEXT NOT NULL CHECK (prize_type IN ('silver', 'gold')),
         code        TEXT NOT NULL,
         expires_at  DATE,
         used_by     BIGINT,
         used_at     TIMESTAMPTZ,
         created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
+
+      ALTER TABLE fortune_prizes DROP CONSTRAINT IF EXISTS fortune_prizes_prize_type_check;
+      ALTER TABLE fortune_prizes ADD CONSTRAINT fortune_prizes_prize_type_check
+        CHECK (prize_type IN ('silver', 'gold'));
     `);
 
     console.log('✅ База данных PostgreSQL инициализирована');

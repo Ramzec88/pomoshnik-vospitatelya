@@ -137,28 +137,24 @@ export async function handleFortuneChoice(ctx) {
         `<code>${prize.code}</code>\n\n` +
         `Отправь этот код боту «Кладовой педагога» в Max — и получишь 30 дней доступа.\n` +
         `⏰ Код действует до 30.12.2027. Только для тебя, 1 использование.`;
-      messageText = GOLD_FORTUNE + prizeText;
-    } else {
-      // Золотых кодов нет — понижаем до серебра
-      level = 'silver';
-      console.warn(`[Fortune] Нет доступных gold кодов, userId=${userId} получает silver`);
     }
+    // Нет кода — показываем gold текст без кода (не понижаем уровень)
+    messageText = GOLD_FORTUNE + prizeText;
   }
 
   if (level === 'silver') {
-    messageText = pickFortune(SILVER_FORTUNES, history);
-  }
-
-  if (level === 'bronze') {
-    const fortuneText = pickFortune(BRONZE_FORTUNES, history);
-    const prize = await getAvailablePrize('bronze');
+    const prize = await getAvailablePrize('silver');
     if (prize) {
       await markPrizeUsed(prize.id, userId);
       prizeText =
         `\n\n🎁 Твой промокод на скидку 50% на сайте:\n` +
         `<code>${prize.code}</code>`;
     }
-    messageText = fortuneText + prizeText;
+    messageText = pickFortune(SILVER_FORTUNES, history) + prizeText;
+  }
+
+  if (level === 'bronze') {
+    messageText = pickFortune(BRONZE_FORTUNES, history);
   }
 
   await addFortuneEvent(userId, 'draw', level, messageText).catch(() => {});
@@ -199,17 +195,17 @@ export async function handleAddPrize(ctx) {
   if (parts.length < 3) {
     await ctx.reply(
       '❌ Формат: /addprize <тип> <код> [дата]\n\n' +
-      'Типы: gold, bronze\n' +
+      'Типы: gold (доступ в канал), silver (промокод скидки)\n' +
       'Примеры:\n' +
       '/addprize gold KP-XBSH-RSFM 2027-12-30\n' +
-      '/addprize bronze ПОЗДРАВЛЕНИЕ27 2027-01-17'
+      '/addprize silver ПОЗДРАВЛЕНИЕ27 2027-01-17'
     );
     return;
   }
 
   const [, type, code, expiresAt] = parts;
-  if (!['gold', 'bronze'].includes(type)) {
-    await ctx.reply('❌ Тип должен быть gold или bronze');
+  if (!['gold', 'silver'].includes(type)) {
+    await ctx.reply('❌ Тип должен быть gold или silver');
     return;
   }
 
